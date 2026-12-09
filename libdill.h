@@ -189,7 +189,10 @@ DILL_EXPORT __attribute__((noinline)) void dill_epilogue(void);
 #elif defined(__i386__) && !defined DILL_ARCH_FALLBACK
 #define dill_setjmp(ctx) __extension__ ({\
     int ret;\
-    asm("movl   $LJMPRET%=, %%ecx\n\t"\
+    asm("call   LJMPPC%=\n\t"\
+        "LJMPPC%=:\n\t"\
+        "popl   %%ecx\n\t"\
+        "addl   $(LJMPRET%=-LJMPPC%=), %%ecx\n\t"\
         "movl   %%ebx, (%%edx)\n\t"\
         "movl   %%esi, 4(%%edx)\n\t"\
         "movl   %%edi, 8(%%edx)\n\t"\
@@ -198,7 +201,7 @@ DILL_EXPORT __attribute__((noinline)) void dill_epilogue(void);
         "movl   %%ecx, 20(%%edx)\n\t"\
         "xorl   %%eax, %%eax\n\t"\
         "LJMPRET%=:\n\t"\
-        : "=a" (ret) : "d" (ctx) : "memory");\
+        : "=a" (ret) : "d" (ctx) : "memory", "ecx", "cc");\
     ret;\
 })
 #define dill_longjmp(ctx) \
